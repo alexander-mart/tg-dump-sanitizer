@@ -30,19 +30,27 @@
    []
    messages))
 
+(defn format-reply-ref [curr-dt {:keys [sender date snippet]}]
+  (let [parent-dt (parse-dt date)
+        parent-time (format "%02d:%02d" (.getHour parent-dt) (.getMinute parent-dt))
+        ts-str (if (= (.toLocalDate curr-dt) (.toLocalDate parent-dt))
+                 parent-time
+                 (str (.toLocalDate parent-dt) " " parent-time))]
+    (format " (reply to %s @ %s: \"%s\")" sender ts-str snippet)))
+
 (defn format-line [m]
   (let [time-str (format "%02d:%02d"
                          (.getHour (:dt m))
                          (.getMinute (:dt m)))
-        reply-ctx (when-let [{:keys [sender snippet]} (:reply-to m)]
-                    (format " (reply to %s: \"%s\")" sender snippet))]
+        reply-ctx (when-let [rep (:reply-to m)]
+                    (format-reply-ref (:dt m) rep))]
     (format "[%s] %s%s: %s" time-str (:sender m) (or reply-ctx "") (:text m))))
 
 (defn format-compact-log
   "Formats sanitized messages into a token-efficient Markdown log grouped by day."
   ([messages] (format-compact-log messages {:max-gap-mins 2}))
   ([messages {:keys [max-gap-mins] :or {max-gap-mins 2}}]
-   (let [coalesced (coalesce-messages messages max-gap-mins)
+   (let [coalesced (coalesce-messages messages max-mins)
          by-day (partition-by #(.toLocalDate (:dt %)) coalesced)]
      (->> by-day
           (map (fn [day-msgs]

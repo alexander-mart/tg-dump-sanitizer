@@ -59,6 +59,15 @@
       "from_id": "user111",
       "reply_to_message_id": 9999,
       "text": "Morning! Replying to a deleted message."
+    },
+    {
+      "id": 7,
+      "type": "message",
+      "date": "2026-01-02T10:00:00",
+      "from": "Bob Jones",
+      "from_id": "user222",
+      "reply_to_message_id": 2,
+      "text": "Following up on yesterday's spec."
     }
   ]
 }

@@ -60,7 +60,7 @@
 
 (defn sanitize-export
   "Main pure function: takes a parsed Telegram JSON export map and returns a vector of sanitized messages
-   with resolved :reply-to context snippets."
+   with resolved :reply-to context snippets and parent timestamps."
   [data]
   (let [messages (:messages data)
         users (build-user-map messages)
@@ -86,6 +86,7 @@
                   base (dissoc msg :id :reply-to-id)]
               (if parent
                 (assoc base :reply-to {:sender (:sender parent)
+                                       :date (:date parent)
                                        :snippet (make-snippet (:text parent) 50)})
                 base)))
           base-msgs)))
