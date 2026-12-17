@@ -1,2 +1,8 @@
-{:paths ["src"]
+{:paths ["src" "test"]
+ :tasks {test {:doc "Run unit tests"
+               :task (do
+                       (require 'tg-dump-sanitizer.core-test)
+                       (let [{:keys [fail error]} (clojure.test/run-tests 'tg-dump-sanitizer.core-test)]
+                         (when (pos? (+ fail error))
+                           (System/exit 1))))}}
  :bbin/bin {tg-sanitize {:main-opts ["-m" "tg-dump-sanitizer.cli"]}}}

@@ -12,5 +12,5 @@ cat result.json | tg-sanitize - json > clean.json
 
 ## Public Clojure API
 
-- `tg-dump-sanitizer.core/sanitize-export` `[data]` — Takes a parsed Telegram JSON export map (`:messages` vector) and returns a vector of sanitized message maps (`{:date :sender :text}`). Replaces sender names with `User_1`, `User_2`..., `@usernames` with `@mention_1`..., masks phone numbers (`[PHONE]`) and emails (`[EMAIL]`), flattens rich-text arrays, and preserves attached media paths (`[PHOTO: ...]`, `[FILE: ...]`).
-- `tg-dump-sanitizer.format/format-compact-log` `[messages & [opts]]` — Coalesces consecutive messages from the same sender within `:max-gap-mins` (default `2`) and formats them into a Markdown log grouped by day (`### YYYY-MM-DD` + `[HH:MM] User_1: ...`).
+- `tg-dump-sanitizer.core/sanitize-export` `[data]` — Takes a parsed Telegram JSON export map (`:messages` vector) and returns a vector of sanitized message maps (`{:date :sender :text :reply-to}`). Replaces sender names with `User_1`, `User_2`..., `@usernames` with `@mention_1`..., masks emails (`[EMAIL]`) and phone numbers (`[PHONE]`), flattens rich-text arrays, preserves attached media paths (`[PHOTO: ...]`, `[FILE: ...]`), and resolves `reply_to_message_id` into `{:sender :snippet}`.
+- `tg-dump-sanitizer.format/format-compact-log` `[messages & [opts]]` — Coalesces consecutive messages from the same sender within `:max-gap-mins` (default `2`, skipping replies) and formats them into a Markdown log grouped by day (`### YYYY-MM-DD` + `[HH:MM] User_1 (reply to ...): ...`).

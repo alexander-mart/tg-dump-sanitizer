@@ -5,3 +5,6 @@
 # Local test fixtures
 samples/*
 !samples/.gitkeep
+
+# Allow test fixtures
+!test/fixtures/*.json

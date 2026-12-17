@@ -30,23 +30,25 @@
        (map-indexed (fn [idx name] [name (str "User_" (inc idx))]))
        (into {})))
 
+(def mention-regex #"(?<![a-zA-Z0-9._%+-])@[a-zA-Z0-9_]{4,}")
+
 (defn build-mention-map
   "Finds all unique @usernames across message texts and maps them to @mention_1, @mention_2..."
   [messages]
   (->> messages
        (map #(flatten-text (:text %)))
-       (mapcat #(re-seq #"@[a-zA-Z0-9_]{4,}" %))
+       (mapcat #(re-seq mention-regex %))
        distinct
        (map-indexed (fn [idx handle] [handle (str "@mention_" (inc idx))]))
        (into {})))
 
 (defn scrub-pii
-  "Masks @usernames, phone numbers, and email addresses in the given string."
+  "Masks email addresses, phone numbers, and @usernames in the given string."
   [s mention-map]
   (-> s
-      (str/replace #"@[a-zA-Z0-9_]{4,}" #(get mention-map % "@mention"))
+      (str/replace #"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}" "[EMAIL]")
       (str/replace #"\+?\d[\d\-\(\) ]{8,}\d" "[PHONE]")
-      (str/replace #"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}" "[EMAIL]")))
+      (str/replace mention-regex #(get mention-map % "@mention"))))
 
 (defn make-snippet
   "Truncates text to max-len characters for compact reply context."

@@ -1,0 +1,64 @@
+{
+  "name": "Project Alpha Chat",
+  "type": "private_group",
+  "id": 123456789,
+  "messages": [
+    {
+      "id": 1,
+      "type": "service",
+      "date": "2026-01-01T10:00:00",
+      "actor": "Alice Smith",
+      "action": "create_group"
+    },
+    {
+      "id": 2,
+      "type": "message",
+      "date": "2026-01-01T12:00:00",
+      "from": "Alice Smith",
+      "from_id": "user111",
+      "text": [
+        "Hey ",
+        {"type": "mention", "text": "@bob_dev"},
+        ", check out this spec and call ",
+        {"type": "phone", "text": "+1 (555) 123-4567"}
+      ]
+    },
+    {
+      "id": 3,
+      "type": "message",
+      "date": "2026-01-01T12:01:00",
+      "from": "Alice Smith",
+      "from_id": "user111",
+      "photo": "photos/photo_1@01-01-2026_12-01-00.jpg",
+      "text": "Here is the diagram"
+    },
+    {
+      "id": 4,
+      "type": "message",
+      "date": "2026-01-01T12:05:00",
+      "from": "Bob Jones",
+      "from_id": "user222",
+      "reply_to_message_id": 2,
+      "text": "Got it! Send details to bob@example.com or ping @bob_dev"
+    },
+    {
+      "id": 5,
+      "type": "message",
+      "date": "2026-01-01T12:06:00",
+      "from": "Bob Jones",
+      "from_id": "user222",
+      "file": "voice_messages/audio_1.ogg",
+      "media_type": "voice_message",
+      "text": ""
+    },
+    {
+      "id": 6,
+      "type": "message",
+      "date": "2026-01-02T09:30:00",
+      "from": "Alice Smith",
+      "from_id": "user111",
+      "reply_to_message_id": 9999,
+      "text": "Morning! Replying to a deleted message."
+    }
+  ]
+}

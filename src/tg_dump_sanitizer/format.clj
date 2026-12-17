@@ -42,7 +42,7 @@
   "Formats sanitized messages into a token-efficient Markdown log grouped by day."
   ([messages] (format-compact-log messages {:max-gap-mins 2}))
   ([messages {:keys [max-gap-mins] :or {max-gap-mins 2}}]
-   (let [coalesced (coalesce-messages messages max-mins)
+   (let [coalesced (coalesce-messages messages max-gap-mins)
          by-day (partition-by #(.toLocalDate (:dt %)) coalesced)]
      (->> by-day
           (map (fn [day-msgs]
