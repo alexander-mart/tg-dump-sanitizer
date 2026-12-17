@@ -48,22 +48,42 @@
       (str/replace #"\+?\d[\d\-\(\) ]{8,}\d" "[PHONE]")
       (str/replace #"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}" "[EMAIL]")))
 
+(defn make-snippet
+  "Truncates text to max-len characters for compact reply context."
+  [s max-len]
+  (let [clean (str/replace s #"\s+" " ")]
+    (if (> (count clean) max-len)
+      (str (subs clean 0 max-len) "...")
+      clean)))
+
 (defn sanitize-export
-  "Main pure function: takes a parsed Telegram JSON export map and returns a vector of sanitized messages."
+  "Main pure function: takes a parsed Telegram JSON export map and returns a vector of sanitized messages
+   with resolved :reply-to context snippets."
   [data]
   (let [messages (:messages data)
         users (build-user-map messages)
-        mentions (build-mention-map messages)]
-    (->> messages
-         (filter #(= "message" (:type %)))
-         (map (fn [msg]
-                (let [media (extract-media msg)
-                      clean-txt (scrub-pii (flatten-text (:text msg)) mentions)
-                      full-text (->> [media clean-txt]
-                                     (remove str/blank?)
-                                     (str/join " "))]
-                  {:date (:date msg)
-                   :sender (get users (:from msg) "Unknown")
-                   :text full-text})))
-         (remove #(str/blank? (:text %)))
-         vec)))
+        mentions (build-mention-map messages)
+        base-msgs (->> messages
+                       (filter #(= "message" (:type %)))
+                       (map (fn [msg]
+                              (let [media (extract-media msg)
+                                    clean-txt (scrub-pii (flatten-text (:text msg)) mentions)
+                                    full-text (->> [media clean-txt]
+                                                   (remove str/blank?)
+                                                   (str/join " "))]
+                                {:id (:id msg)
+                                 :date (:date msg)
+                                 :sender (get users (:from msg) "Unknown")
+                                 :reply-to-id (:reply_to_message_id msg)
+                                 :text full-text})))
+                       (remove #(str/blank? (:text %)))
+                       vec)
+        msg-index (into {} (map (juxt :id identity) base-msgs))]
+    (mapv (fn [msg]
+            (let [parent (when-let [rid (:reply-to-id msg)] (get msg-index rid))
+                  base (dissoc msg :id :reply-to-id)]
+              (if parent
+                (assoc base :reply-to {:sender (:sender parent)
+                                       :snippet (make-snippet (:text parent) 50)})
+                base)))
+          base-msgs)))

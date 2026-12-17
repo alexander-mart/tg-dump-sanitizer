@@ -10,13 +10,15 @@
   (<= (Math/abs (.between ChronoUnit/MINUTES dt1 dt2)) max-mins))
 
 (defn coalesce-messages
-  "Merges consecutive messages from the same sender if the time gap is <= max-mins."
+  "Merges consecutive messages from the same sender if the time gap is <= max-mins
+   and the new message is not a reply to a specific message."
   [messages max-mins]
   (reduce
    (fn [acc msg]
      (let [prev (peek acc)
            curr-dt (parse-dt (:date msg))]
        (if (and prev
+                (nil? (:reply-to msg))
                 (= (:sender prev) (:sender msg))
                 (= (.toLocalDate (:dt prev)) (.toLocalDate curr-dt))
                 (within-minutes? (:dt prev) curr-dt max-mins))
@@ -28,20 +30,23 @@
    []
    messages))
 
+(defn format-line [m]
+  (let [time-str (format "%02d:%02d"
+                         (.getHour (:dt m))
+                         (.getMinute (:dt m)))
+        reply-ctx (when-let [{:keys [sender snippet]} (:reply-to m)]
+                    (format " (reply to %s: \"%s\")" sender snippet))]
+    (format "[%s] %s%s: %s" time-str (:sender m) (or reply-ctx "") (:text m))))
+
 (defn format-compact-log
   "Formats sanitized messages into a token-efficient Markdown log grouped by day."
   ([messages] (format-compact-log messages {:max-gap-mins 2}))
   ([messages {:keys [max-gap-mins] :or {max-gap-mins 2}}]
-   (let [coalesced (coalesce-messages messages max-gap-mins)
+   (let [coalesced (coalesce-messages messages max-mins)
          by-day (partition-by #(.toLocalDate (:dt %)) coalesced)]
      (->> by-day
           (map (fn [day-msgs]
                  (let [day-str (str (.toLocalDate (:dt (first day-msgs))))
-                       lines (map (fn [m]
-                                    (let [time-str (format "%02d:%02d"
-                                                           (.getHour (:dt m))
-                                                           (.getMinute (:dt m)))]
-                                      (format "[%s] %s: %s" time-str (:sender m) (:text m))))
-                                  day-msgs)]
+                       lines (map format-line day-msgs)]
                    (str "### " day-str "\n" (str/join "\n" lines)))))
           (str/join "\n\n")))))
