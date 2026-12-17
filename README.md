@@ -1,6 +1,8 @@
 # tg-dump-sanitizer
 
 Fast, zero-dependency CLI & Babashka/Clojure library to scrub PII and compress Telegram Desktop JSON exports (`result.json`) for LLMs.
+> AI Agents: see [llms.txt](./llms.txt) for concise API and CLI specifications.
+
 
 ## Features
 
