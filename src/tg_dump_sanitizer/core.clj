@@ -1,0 +1,54 @@
+(ns tg-dump-sanitizer.core
+  (:require [clojure.string :as str]))
+
+(defn flatten-text
+  "Normalizes Telegram :text field (string or vector of formatting entities) into a plain string."
+  [text]
+  (cond
+    (string? text) text
+    (sequential? text) (apply str (map #(if (string? %) % (:text %)) text))
+    :else ""))
+
+(defn build-user-map
+  "Collects unique message senders and maps them to sequential aliases (User_1, User_2...)."
+  [messages]
+  (->> messages
+       (map :from)
+       (remove nil?)
+       distinct
+       (map-indexed (fn [idx name] [name (str "User_" (inc idx))]))
+       (into {})))
+
+(defn build-mention-map
+  "Finds all unique @usernames across message texts and maps them to @mention_1, @mention_2..."
+  [messages]
+  (->> messages
+       (map #(flatten-text (:text %)))
+       (mapcat #(re-seq #"@[a-zA-Z0-9_]{4,}" %))
+       distinct
+       (map-indexed (fn [idx handle] [handle (str "@mention_" (inc idx))]))
+       (into {})))
+
+(defn scrub-pii
+  "Masks @usernames, phone numbers, and email addresses in the given string."
+  [s mention-map]
+  (-> s
+      (str/replace #"@[a-zA-Z0-9_]{4,}" #(get mention-map % "@mention"))
+      (str/replace #"\+?\d[\d\-\(\) ]{8,}\d" "[PHONE]")
+      (str/replace #"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}" "[EMAIL]")))
+
+(defn sanitize-export
+  "Main pure function: takes a parsed Telegram JSON export map and returns a vector of sanitized messages."
+  [data]
+  (let [messages (:messages data)
+        users (build-user-map messages)
+        mentions (build-mention-map messages)]
+    (->> messages
+         (filter #(= "message" (:type %)))
+         (map (fn [msg]
+                (let [raw-text (flatten-text (:text msg))]
+                  {:date (:date msg)
+                   :sender (get users (:from msg) "Unknown")
+                   :text (scrub-pii raw-text mentions)})))
+         (remove #(str/blank? (:text %)))
+         vec)))
