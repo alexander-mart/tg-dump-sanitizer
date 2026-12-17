@@ -1,0 +1,16 @@
+# tg-dump-sanitizer
+
+> Zero-dependency Babashka CLI and Clojure library for scrubbing PII and compressing Telegram Desktop JSON exports (`result.json`) into token-efficient logs for LLMs.
+
+## Install & Run (CLI)
+
+```bash
+bbin install io.github.alexander-mart/tg-dump-sanitizer
+tg-sanitize result.json > clean.md
+cat result.json | tg-sanitize - json > clean.json
+```
+
+## Public Clojure API
+
+- `tg-dump-sanitizer.core/sanitize-export` `[data]` — Takes a parsed Telegram JSON export map (`:messages` vector) and returns a vector of sanitized message maps (`{:date :sender :text}`). Replaces sender names with `User_1`, `User_2`..., `@usernames` with `@mention_1`..., masks phone numbers (`[PHONE]`) and emails (`[EMAIL]`), flattens rich-text arrays, and preserves attached media paths (`[PHOTO: ...]`, `[FILE: ...]`).
+- `tg-dump-sanitizer.format/format-compact-log` `[messages & [opts]]` — Coalesces consecutive messages from the same sender within `:max-gap-mins` (default `2`) and formats them into a Markdown log grouped by day (`### YYYY-MM-DD` + `[HH:MM] User_1: ...`).
