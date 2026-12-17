@@ -9,6 +9,17 @@
     (sequential? text) (apply str (map #(if (string? %) % (:text %)) text))
     :else ""))
 
+(defn extract-media
+  "Extracts relative paths to attached photos and files from a message map."
+  [msg]
+  (let [photo (when-let [p (:photo msg)] (str "[PHOTO: " p "]"))
+        file  (when-let [f (:file msg)]
+                (let [mtype (or (:media_type msg) "FILE")]
+                  (str "[" (str/upper-case mtype) ": " f "]")))]
+    (->> [photo file]
+         (remove nil?)
+         (str/join " "))))
+
 (defn build-user-map
   "Collects unique message senders and maps them to sequential aliases (User_1, User_2...)."
   [messages]
@@ -46,9 +57,13 @@
     (->> messages
          (filter #(= "message" (:type %)))
          (map (fn [msg]
-                (let [raw-text (flatten-text (:text msg))]
+                (let [media (extract-media msg)
+                      clean-txt (scrub-pii (flatten-text (:text msg)) mentions)
+                      full-text (->> [media clean-txt]
+                                     (remove str/blank?)
+                                     (str/join " "))]
                   {:date (:date msg)
                    :sender (get users (:from msg) "Unknown")
-                   :text (scrub-pii raw-text mentions)})))
+                   :text full-text})))
          (remove #(str/blank? (:text %)))
          vec)))
