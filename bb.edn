@@ -1,0 +1,2 @@
+{:paths ["src"]
+ :bbin/bin {tg-sanitize {:main-opts ["-m" "tg-dump-sanitizer.cli"]}}}

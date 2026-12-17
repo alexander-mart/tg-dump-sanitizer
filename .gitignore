@@ -1,0 +1,7 @@
+*.json
+.cpcache/
+.nrepl-port
+
+# Local test fixtures
+samples/*
+!samples/.gitkeep
