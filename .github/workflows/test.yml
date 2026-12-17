@@ -12,6 +12,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install Babashka
-        uses: turtlequeue/setup-babashka@v1
+        uses: babashka/setup-babashka@v2
       - name: Run unit tests
         run: bb test
